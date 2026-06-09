@@ -13,6 +13,7 @@ def print_board(board):
     print("------------")
     print(f"{board[6]} | {board[7]} | {board[8]}")               #←这是设计棋盘的code(the code design the board)
 
+#让系统检查玩家赢了没
 def check_winner(board, player):
     winning_combination = [
         [0,1,2], [3,4,5], [6,7,8],      #横(line)
@@ -24,45 +25,104 @@ def check_winner(board, player):
             return True
     return False
 
+#让ai找出玩家斜的情况
+def find_fork_move(board,player):
+    for i in range(9):
+        if board[i] == " ":
+            board[i] = player
+            
+            winning_moves = 0
+            for j in range(9):
+                if board[j] == " ":
+                    board[j] = player
+                    if check_winner(board,player):
+                        winning_moves +=1
+                    board[j] = " "
+
+            board[i] = " "
+
+            if winning_moves >=2:
+                return i
+            
+    return None
+
+#由於ai还是会有破绽这时候就要用minimax（会让ai有思考未来的可能）
+def evaluate(board):
+    if check_winner(board,"O"):
+        return 1
+    elif check_winner(board,"X"):
+        return -1
+    else:
+        return 0
+
+def minimax(board , is_maximinzing):
+    score = evaluate(board)
+
+    if score != 0 or " " not in board:
+        return score
+    
+    elif is_maximinzing:
+        best_score = -999
+
+        for i in range(9):
+            if board[i] == " ":
+                board[i] = "O"
+                score = minimax(board,False)
+                board[i] = " "
+                best_score = max(best_score,score)
+
+        return best_score
+
+    else:
+        best_score = 999
+
+        for i in range(9):
+            if board[i] == " ":
+                board[i] = "X"
+                score = minimax(board,True)
+                board[i] = " "
+                best_score = min(best_score,score)
+        
+        return best_score
+
+#定义ai最好的一步
+def best_move(board):
+    best_score = -999
+    move = None
+
+    for i in range(9):
+        if board[i] == " ":
+            board[i] = "O"
+            score = minimax(board, False)
+            board[i] = " "
+
+            if score > best_score:
+                best_score = score
+                move = i
+         
+    return move
+
+#定义ai的难度
 def get_ai_move(board, difficulty, win_move, block_move):
     empty_positions = [i for i in range(9) if board[i]==" "]
-
+    
+    #简单的就是让它随便下
     if difficulty == 1: 
         return random.choice(empty_positions)
     
+    #普通的有时候会随便下
     elif difficulty == 2:
-        if random.random() < 0.6:
-            #智能策略(AI)
-            if win_move is not None:
-                return win_move
-            elif block_move is not None:
-                return block_move
-            elif board[4] == " ":
-                return 4
-            else:
-                corners = [0, 2, 6, 8]
-                available_corners = [i for i in corners if board[i] == " "]
-                if available_corners:
-                    return random.choice(available_corners)
-                else:
-                    return random.choice(empty_positions)
+        if random.random() < 0.7:
+            return best_move(board)      
         else:
-            return random.choice(empty_positions)
+            moves = [i for i in range(9) if board[i] == " "]
+            return random.choice(moves)
 
+    #困难模式不会输的
     else:
-        if win_move is not None:
-            return win_move
-        elif block_move is not None:
-            return block_move
-        elif board[4] == " ":
-            return 4
-        else:
-            corners = [0, 2, 6, 8]
-            available_corners = [i for i in corners if board[i] == " "]
-            if available_corners:
-                return random.choice(available_corners)
-            else:
-                return random.choice(empty_positions)
+        return best_move(board)
+
+
 
 #记分板
 score_ai = 0
@@ -99,7 +159,7 @@ while True:
     #选择谁先开始
     first_player = random.choice(["玩家", "电脑"])
     print(f"硬币投掷中...")
-    time.sleep(1.5)
+    time.sleep(random.uniform(0.5,1.5))
     print(f"投掷结果,{first_player}先走")
 
     current_player = first_player
